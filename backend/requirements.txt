@@ -1,12 +1,2 @@
-Flask==3.1.2
-Flask-SQLAlchemy==3.1.1
-Flask-Cors==6.0.1
-PyMySQL==1.1.2
-cryptography==46.0.3
-python-dotenv==1.2.1
-SQLAlchemy==2.1.4
-openpyxl==3.1.5
-# Postgres (Supabase) driver
-psycopg[binary]==3.3.9
-# time zone data for Africa/Lagos (Windows and slim Linux images have none built in)
-tzdata==2025.2
+# Same list as the project root (Vercel reads that one)
+-r ../requirements.txt

@@ -62,7 +62,7 @@ Setting `DATABASE_URL` only in that PowerShell window keeps your local app on My
 1. Push the code to GitHub (already set up: `padole/ladol-meal-ticketing`).
 2. At https://vercel.com, click **Add New → Project** and import the repository.
    - Root Directory: leave it as the repository root.
-   - Framework preset: **Other**. `vercel.json` already sets the build command, output folder and API routing.
+   - Framework preset: **Other**. `vercel.json` already sets this (`"framework": null`), plus the build command, output folder and API routing. If Vercel picks **Flask** on its own, change it back to **Other**.
 3. Before deploying, add these **Environment Variables**:
 
 | Name | Value |
@@ -100,4 +100,6 @@ Later pushes to `main` redeploy automatically.
 | `/api/...` returns 500 right after deploying | Vercel → Project → **Logs**. Usually `DATABASE_URL` or `SECRET_KEY` is missing or wrong. |
 | `password authentication failed` | Wrong database password, or special characters not URL-encoded. |
 | `copy-staff` can't connect | Use the **Session pooler** string; the "Direct connection" one needs IPv6. |
+| `could not parse requirements.txt` | The root `requirements.txt` must list the packages itself (it does); don't change it to `-r backend/requirements.txt`. |
+| Every `/api/...` call returns 404 | Framework preset must be **Other** (Settings → Build and Deployment). |
 | Pages are slow | Put the Vercel function region next to the Supabase region (step 3.5). |
