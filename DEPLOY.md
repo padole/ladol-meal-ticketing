@@ -70,7 +70,9 @@ Setting `DATABASE_URL` only in that PowerShell window keeps your local app on My
 | `DATABASE_URL` | the **Transaction pooler** connection string (port `6543`) |
 | `SECRET_KEY` | a long random value; generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. The API refuses to start without it. |
 | `ADMIN_EMPLOYEE_NO` | same as in `backend/.env` |
-| `APP_TIMEZONE` | `Africa/Lagos` (optional; this is the default) |
+
+   Type only the value (e.g. the connection string), nothing else. `APP_TIMEZONE` is optional and not needed: it
+   defaults to `Africa/Lagos`; if you add it, its value must be exactly `Africa/Lagos`.
 
 4. Click **Deploy**.
 5. In **Settings → Functions**, set the function region to the one nearest your Supabase region (for example London, `lhr1`). Every query crosses between the two, so keeping them close makes pages faster.
