@@ -1,5 +1,5 @@
 """Orders: serving staff and contractors on Today's Menu, own order history, and Client Dining orders."""
-from datetime import date
+
 
 from flask import Blueprint, abort, request
 
@@ -65,7 +65,7 @@ def contractor_served(c, day):
 def counter_lookup(number):
     """Today's Menu counter: an employee no. or a contractor's ID. ?date=
     -> {kind: "employee", ...wallet + served} or {kind: "contractor", ...company + people served per meal}"""
-    day = parse_date(request.args.get("date"), date.today())
+    day = parse_date(request.args.get("date"), staff_menu.local_now().date())
     emp = User.query.filter_by(employee_no=number.strip().upper()).first()
     if emp:
         return {"kind": "employee", "employee_no": emp.employee_no, "full_name": emp.full_name,
@@ -83,7 +83,7 @@ def counter_lookup(number):
 def employee_at_counter(employee_no):
     """Counter lookup before serving: who they are, wallet balance, meals already served that day. ?date="""
     emp = employee_by_no(employee_no)
-    day = parse_date(request.args.get("date"), date.today())
+    day = parse_date(request.args.get("date"), staff_menu.local_now().date())
     return {"employee_no": emp.employee_no, "full_name": emp.full_name, "department": emp.department,
             "balance": balances.balance(emp), "served": staff_menu.served_types(emp, day)}
 
@@ -99,7 +99,7 @@ def staff_order():
     employee's wallet - refused if too low. Free meals are still recorded as the employee's orders (₦0)."""
     data = body()
     emp = employee_by_no(data.get("employee_no"))
-    when = parse_date(data.get("date"), date.today())
+    when = parse_date(data.get("date"), staff_menu.local_now().date())
     ids = [it.get("meal_id") for it in data.get("items") or []]
     if not ids:
         abort(400, "Select at least one meal")
@@ -146,7 +146,7 @@ def contractor_order():
     c = contractor_by_no(data.get("customer_no"))
     if not c.eligible:
         abort(400, f"{c.name} ({c.customer_no}) is not eligible for meals")
-    when = parse_date(data.get("date"), date.today())
+    when = parse_date(data.get("date"), staff_menu.local_now().date())
     menu = {m.id: m for m in staff_menu.menu_for(when).values() if m}
     txs = []
     for it in data.get("items") or []:
@@ -222,7 +222,7 @@ def client_order():
     items = load_items(data)
     company = company_by_code(data.get("company"))
     guests = max(int(data.get("guests") or 1), 1)
-    when = parse_date(data.get("date"), date.today())
+    when = parse_date(data.get("date"), staff_menu.local_now().date())
     reqs = [ServiceRequest(company=company, requested_by="Walk-in (POS)", meal_type=m.meal_type, meal_id=m.id,
                            guests=guests, service_date=when, status="Completed") for m, _ in items]
     db.session.add_all(reqs)

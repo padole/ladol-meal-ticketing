@@ -1,8 +1,9 @@
 # Reports page: totals for the last N days.
-from datetime import date, timedelta
+from datetime import timedelta
 
 from flask import Blueprint, request
 
+from .. import staff_menu
 from ..extensions import db
 from ..models import Company, Customer, Transaction
 from ..utils import admin_required
@@ -15,7 +16,7 @@ bp = Blueprint("reports", __name__)
 def summary():
     """?days=7|30|90 — totals for the last N days."""
     days = request.args.get("days", 7, type=int)
-    since = date.today() - timedelta(days=days)
+    since = staff_menu.local_now().date() - timedelta(days=days)
     in_range = Transaction.tx_date >= since
 
     qty = db.func.coalesce(db.func.sum(Transaction.quantity), 0)

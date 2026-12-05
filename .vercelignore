@@ -1,0 +1,11 @@
+# Never upload local secrets, data or tooling to Vercel
+.env
+**/.env
+backend/.venv/
+backend/uploads/
+backend/database/backups/
+frontend/node_modules/
+frontend/dist/
+frontend/src/_unused/
+**/__pycache__/
+.vscode/

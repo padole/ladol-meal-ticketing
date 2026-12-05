@@ -1,12 +1,12 @@
 # Menu Management (meals + photos) and the staff menu shown on Today's Menu.
-from datetime import date
 
-from flask import Blueprint, abort, request, send_from_directory
+
+from flask import Blueprint, abort, request
 
 from ..extensions import db
 from ..models import Meal
 from .. import meal_images, staff_menu
-from ..utils import admin_required, body, current_user, login_required, parse_date, parse_time, require
+from ..utils import admin_required, body, current_user, login_required, one_of, parse_date, parse_time, require
 
 bp = Blueprint("meals", __name__)
 
@@ -18,7 +18,7 @@ FIELDS = ("name", "description", "meal_type", "package", "location", "status", "
 def apply(meal, data):
     for f in FIELDS:
         if f in data:
-            setattr(meal, f, data[f])
+            setattr(meal, f, one_of(getattr(Meal, f), data[f]) if f in ("meal_type", "status") else data[f])
     if "price" in data:
         try:
             meal.price = float(data["price"] or 0)
@@ -38,7 +38,7 @@ def apply(meal, data):
 def get_staff_menu():
     """?date=YYYY-MM-DD (default today) -> the day's staff breakfast/lunch/dinner, and which ones
     the logged-in user has already been served. Employees see this as "Today's Menu"."""
-    day = parse_date(request.args.get("date"), date.today())
+    day = parse_date(request.args.get("date"), staff_menu.local_now().date())
     user = current_user()
     meals = []
     for m in staff_menu.menu_for(day).values():
@@ -66,9 +66,9 @@ def list_meals():
     if a.get("for_staff") in ("0", "1"):
         q = q.filter(Meal.for_staff.is_(a["for_staff"] == "1"))
     if a.get("status"):
-        q = q.filter(Meal.status == a["status"])
+        q = q.filter(Meal.status == one_of(Meal.status, a["status"]))
     if a.get("meal_type") and a["meal_type"] != "All":
-        q = q.filter(Meal.meal_type == a["meal_type"])
+        q = q.filter(Meal.meal_type == one_of(Meal.meal_type, a["meal_type"]))
     if a.get("date"):
         q = q.filter(db.or_(Meal.menu_date.is_(None), Meal.menu_date == parse_date(a["date"])))
     if a.get("q"):
@@ -113,10 +113,9 @@ def update_meal(meal_id):
 @admin_required
 def delete_meal(meal_id):
     meal = db.get_or_404(Meal, meal_id)
-    image = meal.image
+    meal_images.delete(meal.image)
     db.session.delete(meal)
     db.session.commit()
-    meal_images.delete(image)
     return {"ok": True}
 
 
@@ -124,11 +123,11 @@ def delete_meal(meal_id):
 @bp.post("/meals/<int:meal_id>/image")
 @admin_required
 def upload_image(meal_id):
-    """multipart/form-data with field "image" (JPG/PNG/WebP, max 5 MB). Replaces any existing image."""
+    """multipart/form-data with field "image" (JPG/PNG/WebP, max 4 MB). Replaces any existing image."""
     meal = db.get_or_404(Meal, meal_id)
     old, meal.image = meal.image, meal_images.save(request.files.get("image"))
-    db.session.commit()
     meal_images.delete(old)
+    db.session.commit()
     return meal.to_dict()
 
 
@@ -136,13 +135,18 @@ def upload_image(meal_id):
 @admin_required
 def remove_image(meal_id):
     meal = db.get_or_404(Meal, meal_id)
-    old, meal.image = meal.image, None
+    meal_images.delete(meal.image)
+    meal.image = None
     db.session.commit()
-    meal_images.delete(old)
     return meal.to_dict()
 
 
 @bp.get("/uploads/meals/<path:name>")
 @login_required
 def meal_image(name):
-    return send_from_directory(meal_images.folder(), name, max_age=86400)
+    found = meal_images.load(name)
+    if not found:
+        abort(404, "Image not found")
+    data, content_type = found
+    # names are random and never reused, so browsers may cache them for a day
+    return data, 200, {"Content-Type": content_type, "Cache-Control": "private, max-age=86400"}

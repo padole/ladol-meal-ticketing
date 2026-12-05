@@ -6,3 +6,7 @@ cryptography==46.0.3
 python-dotenv==1.2.1
 SQLAlchemy==2.1.4
 openpyxl==3.1.5
+# Postgres (Supabase) driver
+psycopg[binary]==3.3.9
+# time zone data for Africa/Lagos (Windows and slim Linux images have none built in)
+tzdata==2025.2

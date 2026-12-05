@@ -3,10 +3,9 @@
 A staff meal with no menu_date is the everyday default for its meal type; one dated for a specific day
 replaces the default on that day. Each employee may be served each meal type once per day.
 """
-from datetime import datetime
-
 from flask import abort
 
+from . import clock
 from .extensions import db
 from .models import Meal, Transaction
 from .utils import fmt_date
@@ -36,8 +35,8 @@ def staff_price(meal_type):
 
 
 def local_now():
-    """Server's local clock (patched in tests)."""
-    return datetime.now()
+    """Lagos time (patched in tests)."""
+    return clock.local_now()
 
 
 def windows():

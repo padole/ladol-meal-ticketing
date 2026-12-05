@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, timedelta
+from datetime import timedelta
 
 from flask import Blueprint, abort, request
 
@@ -72,14 +72,14 @@ def top_up():
                    f"You can top up again from 1 {nxt:%B}.")
     amount = parse_amount(body().get("amount"))
     limit = general()["monthly_wallet_limit"]
-    month_start = date.today().replace(day=1)
+    month_start = staff_menu.local_now().date().replace(day=1)
     this_month = float(db.session.query(db.func.coalesce(db.func.sum(WalletTopup.amount), 0)).filter(
         WalletTopup.staff_no == user.employee_no, WalletTopup.topup_date >= month_start).scalar())
     if limit and this_month + amount > limit:
         left = max(limit - this_month, 0)
         abort(400, f"This would exceed the monthly wallet limit of ₦{limit:,.0f}. "
                    f"You can top up ₦{left:,.0f} more this month.")
-    t = WalletTopup(topup_date=date.today(), staff_no=user.employee_no, staff_name=user.full_name,
+    t = WalletTopup(topup_date=staff_menu.local_now().date(), staff_no=user.employee_no, staff_name=user.full_name,
                     department=department_named(user.department or "Unassigned"), amount=amount, created_by=user.id)
     db.session.add(t)
     db.session.commit()
@@ -111,7 +111,7 @@ def fund_account():
     dept = Department.query.filter_by(name=data["department"]).first()
     if not dept:
         abort(400, "Unknown department")
-    t = WalletTopup(topup_date=date.today(), staff_no=data["staff_no"].strip().upper(), staff_name=data["staff_name"].strip(),
+    t = WalletTopup(topup_date=staff_menu.local_now().date(), staff_no=data["staff_no"].strip().upper(), staff_name=data["staff_name"].strip(),
                     department=dept, amount=parse_amount(data["amount"]), created_by=current_user().id)
     db.session.add(t)
     db.session.commit()

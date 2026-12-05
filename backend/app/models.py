@@ -1,9 +1,11 @@
 # Database tables (SQLAlchemy models). Each class is one MySQL table; to_dict() is what the API returns.
 # New columns are added to an existing database by `flask --app run init-db`.
-from datetime import date, datetime
+from datetime import datetime
 
+from sqlalchemy.dialects.mysql import LONGBLOB
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .clock import local_today
 from .extensions import db
 
 
@@ -156,7 +158,7 @@ class Meal(db.Model):
     contractor = db.Column(db.Boolean, nullable=False, default=False)
     # Staff menu = one breakfast, one lunch, one dinner per day (see app/staff_menu.py); others are for clients/visitors
     for_staff = db.Column(db.Boolean, nullable=False, default=False)
-    image = db.Column(db.String(80))  # file name in UPLOAD_FOLDER/meals (see app/meal_images.py)
+    image = db.Column(db.String(80))  # photo name, e.g. "3f2a….jpg" (bytes in meal_photos; see app/meal_images.py)
 
     def to_dict(self):
         return {
@@ -182,7 +184,7 @@ class Transaction(db.Model):
     """One meal item purchased by a staff member."""
     __tablename__ = "transactions"
     id = db.Column(db.Integer, primary_key=True)
-    tx_date = db.Column(db.Date, nullable=False, default=date.today)
+    tx_date = db.Column(db.Date, nullable=False, default=local_today)
     tx_time = db.Column(db.Time)
     customer_id = db.Column(db.Integer, db.ForeignKey("customers.id", ondelete="SET NULL"))
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"))  # employee the meal was for (paid from their wallet)
@@ -251,7 +253,7 @@ class Department(db.Model):
 class WalletTopup(db.Model):
     __tablename__ = "wallet_topups"
     id = db.Column(db.Integer, primary_key=True)
-    topup_date = db.Column(db.Date, nullable=False, default=date.today)
+    topup_date = db.Column(db.Date, nullable=False, default=local_today)
     staff_no = db.Column(db.String(20), nullable=False)
     staff_name = db.Column(db.String(120), nullable=False)
     department_id = db.Column(db.Integer, db.ForeignKey("departments.id"), nullable=False)
@@ -278,6 +280,15 @@ class Role(db.Model):
     __tablename__ = "roles"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(60), unique=True, nullable=False)
+
+
+# ---- meal_photos: the image bytes of meal photos (kept in the database so serverless hosting needs no disk) ----
+class MealPhoto(db.Model):
+    __tablename__ = "meal_photos"
+    name = db.Column(db.String(80), primary_key=True)  # same value as meals.image
+    content_type = db.Column(db.String(40), nullable=False)
+    # LONGBLOB on MySQL (plain BLOB stops at 64 KB); bytea on Postgres
+    data = db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql").with_variant(LONGBLOB(), "mariadb"), nullable=False)
 
 
 # ---- settings: key/value general settings (see routes/settings.py for the keys and defaults) ----

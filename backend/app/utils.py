@@ -82,6 +82,15 @@ def parse_date(value, default=None):
         abort(400, f"Invalid date '{value}', expected YYYY-MM-DD")
 
 
+# Value for a fixed-choice (Enum) column, or 400. Postgres raises an error for unknown enum values
+# instead of just matching nothing, so check before filtering or saving.
+def one_of(column, value):
+    allowed = column.type.enums
+    if value not in allowed:
+        abort(400, f"{column.key} must be one of: {', '.join(allowed)}")
+    return value
+
+
 # "13:30" / "13:30:00" / "1:30 PM" -> time
 def parse_time(value):
     if not value:
@@ -101,9 +110,10 @@ def fmt_date(d):
     return d.strftime("%d %b %Y")
 
 
-# Current local time to the minute (stored on orders)
+# Current Lagos time to the minute (stored on orders)
 def now_time():
-    n = datetime.now()
+    from . import staff_menu  # staff_menu.local_now is replaced in tests
+    n = staff_menu.local_now()
     return time(n.hour, n.minute)
 
 

@@ -12,6 +12,9 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
     app.json.sort_keys = False
+    # login cookies are signed with SECRET_KEY: the public default must never be used on the live site
+    if app.config.get("SESSION_COOKIE_SECURE") and app.config["SECRET_KEY"] in ("dev-secret-change-me", "change-me-to-a-long-random-string"):
+        raise RuntimeError("Set SECRET_KEY to a long random value (Vercel → Settings → Environment Variables)")
 
     # ---- Database + CORS (the React dev server may call the API from another port) ----
     db.init_app(app)
@@ -25,7 +28,7 @@ def create_app(config_class=Config):
     register_blueprints(app)
     register_cli(app)
 
-    # ---- Health check: the API is up and MySQL answers ----
+    # ---- Health check: the API is up and the database answers ----
     @app.get("/api/health")
     def health():
         db.session.execute(db.text("SELECT 1"))
@@ -39,7 +42,7 @@ def create_app(config_class=Config):
 
     @app.errorhandler(413)
     def too_large(e):
-        return jsonify(error="That file is too large (max 5 MB)"), 413
+        return jsonify(error=f"That file is too large (max {app.config['MAX_UPLOAD_MB']} MB)"), 413
 
     @app.errorhandler(Exception)
     def server_error(e):

@@ -1,6 +1,8 @@
 # LADOL Meal Ticketing
 
-React (Vite) frontend + Python Flask API + MySQL.
+React (Vite) frontend + Python Flask API + MySQL (local) or Supabase Postgres (hosted on Vercel).
+
+**Hosting on Vercel + Supabase:** see [DEPLOY.md](DEPLOY.md).
 
 ```
 ladol-meal-ticketing/
@@ -23,6 +25,8 @@ ladol-meal-ticketing/
 │     ├─ routes/      one blueprint per area (meals, orders, wallet, …)
 │     ├─ cli.py       flask init-db / seed / reset-db
 │     └─ seed.py      sample data
+├─ api/index.py       Vercel entry point (runs the Flask app as a serverless function)
+├─ vercel.json        Vercel build + routing
 └─ .vscode/           tasks + debug configs
 ```
 
@@ -134,10 +138,11 @@ New companies can then be chosen in Client Dining.
 
 ### Meal images
 
-In **Menu Management → Add / Edit meal** use **Upload image** (JPG, PNG or WebP, max 5 MB). The photo shows on the
+In **Menu Management → Add / Edit meal** use **Upload image** (JPG, PNG or WebP, max 4 MB). The photo shows on the
 meal's card on Today's Menu and Client Dining, and as a thumbnail in Menu Management; meals without one show their emoji.
-Files are saved in `backend/uploads/meals/` (not in MySQL and not in git) – **include that folder in your backups**.
-Replacing or removing an image, or deleting the meal, deletes the old file. Change the location with `UPLOAD_FOLDER` in `backend/.env`.
+Photos are stored in the database (`meal_photos` table), so they are included in database backups and work on Vercel.
+Replacing or removing an image, or deleting the meal, deletes the old photo. (Photos uploaded before this change were
+files in `backend/uploads/meals/`; they still show locally, but re-upload them to store them in the database.)
 
 ### Staff wallet
 
@@ -230,6 +235,7 @@ LADOL staff on **Account Management → Staff List** (Employee tag, department, 
 | `flask --app run import-staff <file.xlsx>` | Add/update staff from the HR spreadsheet |
 | `flask --app run reset-password <employee no>` | Clear a password so the staff member creates a new one |
 | `flask --app run register-employees` | Put every employee on the LADOL Staff List (Account Management) |
+| `flask --app run copy-staff` | Copy staff (employee no., names, department, role) + settings from local MySQL into `DATABASE_URL` (e.g. Supabase). See DEPLOY.md |
 | `flask --app run import-customers <file.xlsx>` | Add/update client company staff from a customer export (Company, CustomerID, Name, Department, Status); creates missing companies |
 
 Tables are created from `backend/app/models.py`. If you change a model, run `reset-db` (loses data)

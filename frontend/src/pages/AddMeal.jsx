@@ -4,7 +4,7 @@ import { meals } from "../api";
 import { imageSrc } from "../components/MealPhoto";
 
 // Image upload limits (the server checks these too)
-const MAX_MB = 5;
+const MAX_MB = 4; // the server (and Vercel) refuse larger uploads
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // Menu Management → Add / Edit meal (edit when opened as /add-meal?id=3), including the meal photo.

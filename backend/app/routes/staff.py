@@ -5,7 +5,7 @@ from flask import Blueprint, abort, current_app, request
 
 from ..extensions import db
 from ..models import Company, Customer, Department, Transaction, User
-from ..utils import admin_required, body, company_by_code, current_user, require
+from ..utils import admin_required, body, company_by_code, current_user, parse_date, require
 
 bp = Blueprint("staff", __name__)
 
@@ -100,7 +100,7 @@ def breakdown(staff_id):
     q = db.session.query(Transaction.meal_type, Transaction.item, db.func.sum(Transaction.quantity),
                          db.func.sum(Transaction.quantity * Transaction.unit_price)).filter(bought_by(s))
     if request.args.get("date"):
-        q = q.filter(Transaction.tx_date == request.args["date"])
+        q = q.filter(Transaction.tx_date == parse_date(request.args["date"]))
     if request.args.get("meal_type"):
         q = q.filter(Transaction.meal_type == request.args["meal_type"])
     rows = q.group_by(Transaction.meal_type, Transaction.item).order_by(Transaction.meal_type, Transaction.item).all()

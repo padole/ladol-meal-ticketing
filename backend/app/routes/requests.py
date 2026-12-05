@@ -3,7 +3,7 @@ from flask import Blueprint, abort, request
 
 from ..extensions import db
 from ..models import ServiceRequest
-from ..utils import body, company_by_code, admin_required, parse_date, require
+from ..utils import admin_required, body, company_by_code, one_of, parse_date, require
 
 bp = Blueprint("requests", __name__)
 
@@ -16,7 +16,7 @@ STATUSES = ("Pending", "Approved", "Rejected", "Completed")
 def list_requests():
     q = ServiceRequest.query
     if request.args.get("status"):
-        q = q.filter(ServiceRequest.status == request.args["status"])
+        q = q.filter(ServiceRequest.status == one_of(ServiceRequest.status, request.args["status"]))
     return [r.to_dict() for r in q.order_by(ServiceRequest.created_at.desc(), ServiceRequest.id.desc())]
 
 
